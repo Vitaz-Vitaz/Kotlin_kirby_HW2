@@ -1,3 +1,10 @@
 <resources>
-    <string name="app_name">Kotlin_kirby_HW2</string>
+    <string name="app_name">Фотогалерея</string>
+    <string name="progress_description">Загрузка</string>
+    <string name="progress_more_description">Загрузка следующей страницы</string>
+    <string name="error_first_load">Не удалось загрузить фотографии</string>
+    <string name="error_next_page">Не удалось загрузить следующую страницу</string>
+    <string name="button_retry">Повторить</string>
+    <string name="picture_description">Фотография</string>
+    <string name="picture_number_toast">Фото №%1$d</string>
 </resources>
