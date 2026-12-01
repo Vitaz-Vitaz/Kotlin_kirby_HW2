@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="feed_padding">12dp</dimen>
+    <dimen name="card_margin">4dp</dimen>
+    <dimen name="card_corner_radius">12dp</dimen>
+    <dimen name="space_medium">12dp</dimen>
+    <!-- Ширина картинки, которую просим у сервера -->
+    <dimen name="request_image_width">600px</dimen>
+</resources>
