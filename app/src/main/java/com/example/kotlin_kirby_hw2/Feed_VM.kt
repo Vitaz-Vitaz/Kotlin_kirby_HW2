@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 class FeedViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = Picture_rep(application)
-
+    private val removedPictures = ArrayDeque<Picture_Information>()
     private val loadedPictures = mutableListOf<Picture_Information>()
     private var nextPage = 1
     private var isLastPage = false
@@ -45,7 +45,7 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             try {
-                val received = repository.loadPage(nextPage, PAGE_SIZE)
+                    val received = repository.loadPage(nextPage, PAGE_SIZE)
                 if (received.isEmpty() && loadedPictures.isEmpty()) {
 
                     lastRequestFailed = true
@@ -89,6 +89,18 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
         isRequestRunning -> FooterKind.LOADING
         lastRequestFailed -> FooterKind.FAILED
         else -> FooterKind.NONE
+    }
+    fun onPictureLongClicked(pictureId: String) {
+        val index = loadedPictures.indexOfFirst { it.id == pictureId }
+        if (index == -1) return
+        removedPictures.addLast(loadedPictures.removeAt(index))
+        publishState()
+    }
+
+    fun onRestoreClicked() {
+        val restored = removedPictures.removeLastOrNull() ?: return
+        loadedPictures.add(restored)
+        publishState()
     }
 
     private companion object {

@@ -23,6 +23,7 @@ sealed interface FeedItem {
 class F_adapter(
     private val onPictureClick: (Int) -> Unit,
     private val onRetryClick: () -> Unit,
+    private val onPictureLongClick: (String) -> Unit,
 ) : ListAdapter<FeedItem, RecyclerView.ViewHolder>(FeedItemDiff) {
 
     init {

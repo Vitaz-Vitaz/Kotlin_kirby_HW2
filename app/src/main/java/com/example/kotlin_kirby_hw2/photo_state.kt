@@ -10,5 +10,6 @@ sealed interface FeedState {
     data class Content(
         val pictures: List<Picture_Information>,
         val footer: FooterKind,
+        val canRestore: Boolean,
     ) : FeedState
 }
