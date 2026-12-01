@@ -11,7 +11,7 @@ interface Pics_api_class {
     suspend fun getPictures(
         @Query("page") page: Int,
         @Query("limit") limit: Int,
-    ): List<PictureInfo>
+    ): List<Picture_Information>
 
     companion object {
         const val BASE_URL = "https://picsum.photos/"
