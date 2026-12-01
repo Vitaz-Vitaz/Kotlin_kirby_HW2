@@ -10,8 +10,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.SimpleItemAnimator
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
-import com.example.kotlin_kirby_hw2.R
 import com.example.kotlin_kirby_hw2.databinding.FragmentFeedBinding
 import kotlinx.coroutines.launch
 
@@ -22,9 +22,12 @@ class Feed_f : Fragment(R.layout.fragment_feed) {
         val binding = FragmentFeedBinding.bind(view)
         val viewModel = ViewModelProvider(this)[FeedViewModel::class.java]
 
+        var scrollToLastPicture = false
+
         val adapter = F_adapter(
             onPictureClick = { number -> showPictureNumber(number) },
             onRetryClick = { viewModel.onRetryClicked() },
+            onPictureLongClick = { pictureId -> viewModel.onPictureLongClicked(pictureId) },
         )
         val gridManager = StaggeredGridLayoutManager(
             resources.getInteger(R.integer.feed_column_count),
@@ -32,11 +35,17 @@ class Feed_f : Fragment(R.layout.fragment_feed) {
         )
         binding.pictureList.layoutManager = gridManager
         binding.pictureList.adapter = adapter
-        binding.errorRetryButton.setOnClickListener { viewModel.onRetryClicked() }
+        (binding.pictureList.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
 
+        binding.errorRetryButton.setOnClickListener { viewModel.onRetryClicked() }
+        binding.restoreButton.setOnClickListener {
+            scrollToLastPicture = true
+            viewModel.onRestoreClicked()
+        }
 
         binding.pictureList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy <= 0) return
                 val lastVisible = gridManager.findLastVisibleItemPositions(null).maxOrNull() ?: return
                 if (adapter.itemCount > 0 && lastVisible >= adapter.itemCount - PRELOAD_DISTANCE) {
                     viewModel.onScrolledToEnd()
@@ -44,26 +53,32 @@ class Feed_f : Fragment(R.layout.fragment_feed) {
             }
         })
 
-
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { state ->
                     binding.centerProgress.isVisible = state is FeedState.Loading
                     binding.errorStub.isVisible = state is FeedState.Failed
                     binding.pictureList.isVisible = state is FeedState.Content
+                    binding.restoreButton.isVisible = state is FeedState.Content
                     if (state is FeedState.Content) {
-                        adapter.submitList(buildItems(state))
+                        binding.restoreButton.isEnabled = state.canRestore
+                        adapter.submitList(buildItems(state)) {
+                            if (scrollToLastPicture) {
+                                scrollToLastPicture = false
+                                val lastPictureIndex = state.pictures.size - 1
+                                if (lastPictureIndex >= 0) {
+                                    binding.pictureList.scrollToPosition(lastPictureIndex)
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
-
     private fun buildItems(content: FeedState.Content): List<FeedItem> {
-        val items: List<FeedItem> = content.pictures.mapIndexed { index, info ->
-            FeedItem.Picture(info, number = index + 1)
-        }
+        val items: List<FeedItem> = content.pictures.map { FeedItem.Picture(it) }
         return if (content.footer == FooterKind.NONE) items else items + FeedItem.Footer(content.footer)
     }
 

@@ -7,4 +7,5 @@
     <string name="button_retry">Повторить</string>
     <string name="picture_description">Фотография</string>
     <string name="picture_number_toast">Фото №%1$d</string>
+    <string name="button_restore">Вернуть</string>
 </resources>

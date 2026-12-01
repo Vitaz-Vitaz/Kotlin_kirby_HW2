@@ -9,14 +9,11 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import coil.load
-import com.example.kotlin_kirby_hw2.R
-import com.example.kotlin_kirby_hw2.Picture_Information
 import com.example.kotlin_kirby_hw2.databinding.ItemFeedFooterBinding
 import com.example.kotlin_kirby_hw2.databinding.ItemPictureBinding
 
-
 sealed interface FeedItem {
-    data class Picture(val info: Picture_Information, val number: Int) : FeedItem
+    data class Picture(val info: Picture_Information) : FeedItem
     data class Footer(val kind: FooterKind) : FeedItem
 }
 
@@ -27,7 +24,6 @@ class F_adapter(
 ) : ListAdapter<FeedItem, RecyclerView.ViewHolder>(FeedItemDiff) {
 
     init {
-
         stateRestorationPolicy = StateRestorationPolicy.PREVENT_WHEN_EMPTY
     }
 
@@ -59,14 +55,24 @@ class F_adapter(
             binding.root.setOnClickListener {
                 val position = bindingAdapterPosition
                 if (position == RecyclerView.NO_POSITION) return@setOnClickListener
+                if (getItem(position) is FeedItem.Picture) onPictureClick(position + 1)
+            }
+
+            binding.root.setOnLongClickListener {
+                val position = bindingAdapterPosition
+                if (position == RecyclerView.NO_POSITION) return@setOnLongClickListener false
                 val item = getItem(position)
-                if (item is FeedItem.Picture) onPictureClick(item.number)
+                if (item is FeedItem.Picture) {
+                    onPictureLongClick(item.info.id)
+                    true
+                } else {
+                    false
+                }
             }
         }
 
         fun bind(item: FeedItem.Picture) {
             val imageView = binding.pictureImage
-
 
             val layoutParams = imageView.layoutParams as ConstraintLayout.LayoutParams
             layoutParams.dimensionRatio = "H,${item.info.width}:${item.info.height}"
@@ -75,13 +81,6 @@ class F_adapter(
             val requestWidth = imageView.resources.getDimensionPixelSize(R.dimen.request_image_width)
             imageView.load(item.info.imageUrl(requestWidth)) {
                 crossfade(true)
-                listener(onError = { _, result ->
-                    android.widget.Toast.makeText(
-                        imageView.context,
-                        result.throwable.toString(),
-                        android.widget.Toast.LENGTH_LONG,
-                    ).show()
-                })
             }
         }
     }
@@ -90,7 +89,6 @@ class F_adapter(
         RecyclerView.ViewHolder(binding.root) {
 
         init {
-
             val layoutParams = binding.root.layoutParams as StaggeredGridLayoutManager.LayoutParams
             layoutParams.isFullSpan = true
             binding.footerRetryButton.setOnClickListener { onRetryClick() }
@@ -107,7 +105,6 @@ class F_adapter(
         const val VIEW_TYPE_FOOTER = 1
     }
 }
-
 
 private object FeedItemDiff : DiffUtil.ItemCallback<FeedItem>() {
 

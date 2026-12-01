@@ -3,8 +3,6 @@ package com.example.kotlin_kirby_hw2
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.kotlin_kirby_hw2.Picture_Information
-import com.example.kotlin_kirby_hw2.Picture_rep
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,8 +12,10 @@ import kotlinx.coroutines.launch
 class FeedViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = Picture_rep(application)
-    private val removedPictures = ArrayDeque<Picture_Information>()
+
     private val loadedPictures = mutableListOf<Picture_Information>()
+    private val removedPictures = ArrayDeque<Picture_Information>()
+
     private var nextPage = 1
     private var isLastPage = false
     private var isRequestRunning = false
@@ -36,6 +36,19 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
         requestNextPage()
     }
 
+    fun onPictureLongClicked(pictureId: String) {
+        val index = loadedPictures.indexOfFirst { it.id == pictureId }
+        if (index == -1) return
+        removedPictures.addLast(loadedPictures.removeAt(index))
+        publishState()
+    }
+
+    fun onRestoreClicked() {
+        val restored = removedPictures.removeLastOrNull() ?: return
+        loadedPictures.add(restored)
+        publishState()
+    }
+
     private fun requestNextPage() {
         if (isRequestRunning || isLastPage) return
 
@@ -45,15 +58,14 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             try {
-                    val received = repository.loadPage(nextPage, PAGE_SIZE)
-                if (received.isEmpty() && loadedPictures.isEmpty()) {
-
+                val received = repository.loadPage(nextPage, PAGE_SIZE)
+                if (received.isEmpty() && !hasData()) {
                     lastRequestFailed = true
                 } else {
                     loadedPictures.addAll(received)
                     nextPage++
                     isLastPage = received.size < PAGE_SIZE
-                    repository.saveCache(loadedPictures.toList())
+                    repository.saveCache(loadedPictures + removedPictures)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -68,7 +80,7 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun useCacheIfListIsEmpty() {
-        if (loadedPictures.isNotEmpty()) return
+        if (hasData()) return
         val cached = repository.readCache()
         if (cached.isNotEmpty()) {
             loadedPictures.addAll(cached)
@@ -77,11 +89,17 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun hasData(): Boolean = loadedPictures.isNotEmpty() || removedPictures.isNotEmpty()
+
     private fun publishState() {
         _state.value = when {
-            loadedPictures.isEmpty() && lastRequestFailed -> FeedState.Failed
-            loadedPictures.isEmpty() -> FeedState.Loading
-            else -> FeedState.Content(loadedPictures.toList(), currentFooter())
+            !hasData() && lastRequestFailed -> FeedState.Failed
+            !hasData() -> FeedState.Loading
+            else -> FeedState.Content(
+                pictures = loadedPictures.toList(),
+                footer = currentFooter(),
+                canRestore = removedPictures.isNotEmpty(),
+            )
         }
     }
 
@@ -89,18 +107,6 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
         isRequestRunning -> FooterKind.LOADING
         lastRequestFailed -> FooterKind.FAILED
         else -> FooterKind.NONE
-    }
-    fun onPictureLongClicked(pictureId: String) {
-        val index = loadedPictures.indexOfFirst { it.id == pictureId }
-        if (index == -1) return
-        removedPictures.addLast(loadedPictures.removeAt(index))
-        publishState()
-    }
-
-    fun onRestoreClicked() {
-        val restored = removedPictures.removeLastOrNull() ?: return
-        loadedPictures.add(restored)
-        publishState()
     }
 
     private companion object {
