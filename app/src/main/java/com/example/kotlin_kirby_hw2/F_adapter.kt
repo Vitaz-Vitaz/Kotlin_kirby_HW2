@@ -14,7 +14,7 @@ import com.example.kotlin_kirby_hw2.Picture_Information
 import com.example.kotlin_kirby_hw2.databinding.ItemFeedFooterBinding
 import com.example.kotlin_kirby_hw2.databinding.ItemPictureBinding
 
-// Элемент списка: либо картинка, либо плашка внизу.
+
 sealed interface FeedItem {
     data class Picture(val info: Picture_Information, val number: Int) : FeedItem
     data class Footer(val kind: FooterKind) : FeedItem
@@ -26,7 +26,7 @@ class F_adapter(
 ) : ListAdapter<FeedItem, RecyclerView.ViewHolder>(FeedItemDiff) {
 
     init {
-        // После поворота экрана ждём, пока список заполнится, и только потом возвращаем прокрутку.
+
         stateRestorationPolicy = StateRestorationPolicy.PREVENT_WHEN_EMPTY
     }
 
@@ -66,7 +66,7 @@ class F_adapter(
         fun bind(item: FeedItem.Picture) {
             val imageView = binding.pictureImage
 
-            // Высота карточки считается из пропорций картинки (как в Pinterest).
+
             val layoutParams = imageView.layoutParams as ConstraintLayout.LayoutParams
             layoutParams.dimensionRatio = "H,${item.info.width}:${item.info.height}"
             imageView.layoutParams = layoutParams
@@ -74,6 +74,13 @@ class F_adapter(
             val requestWidth = imageView.resources.getDimensionPixelSize(R.dimen.request_image_width)
             imageView.load(item.info.imageUrl(requestWidth)) {
                 crossfade(true)
+                listener(onError = { _, result ->
+                    android.widget.Toast.makeText(
+                        imageView.context,
+                        result.throwable.toString(),
+                        android.widget.Toast.LENGTH_LONG,
+                    ).show()
+                })
             }
         }
     }
@@ -82,7 +89,7 @@ class F_adapter(
         RecyclerView.ViewHolder(binding.root) {
 
         init {
-            // Плашка занимает всю ширину, а не одну колонку.
+
             val layoutParams = binding.root.layoutParams as StaggeredGridLayoutManager.LayoutParams
             layoutParams.isFullSpan = true
             binding.footerRetryButton.setOnClickListener { onRetryClick() }
@@ -100,7 +107,7 @@ class F_adapter(
     }
 }
 
-// Подсказывает адаптеру, что именно поменялось, чтобы не перерисовывать весь список.
+
 private object FeedItemDiff : DiffUtil.ItemCallback<FeedItem>() {
 
     override fun areItemsTheSame(oldItem: FeedItem, newItem: FeedItem): Boolean = when {

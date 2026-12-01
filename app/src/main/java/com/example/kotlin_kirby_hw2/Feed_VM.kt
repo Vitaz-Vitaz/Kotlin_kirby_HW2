@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-// Живёт, пока жив экран, и переживает поворот: загруженные картинки не пропадают.
 class FeedViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = Picture_rep(application)
@@ -29,12 +28,10 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
         requestNextPage()
     }
 
-    // Пользователь долистал до конца. После ошибки сами не повторяем.
     fun onScrolledToEnd() {
         if (!lastRequestFailed) requestNextPage()
     }
 
-    // Пользователь нажал «Повторить».
     fun onRetryClicked() {
         requestNextPage()
     }
@@ -50,7 +47,7 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val received = repository.loadPage(nextPage, PAGE_SIZE)
                 if (received.isEmpty() && loadedPictures.isEmpty()) {
-                    // Сервер ответил, но ничего не прислал - для пользователя это тоже ошибка.
+
                     lastRequestFailed = true
                 } else {
                     loadedPictures.addAll(received)
@@ -70,7 +67,6 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Интернета нет, а на экране пусто: берём то, что сохранили раньше.
     private fun useCacheIfListIsEmpty() {
         if (loadedPictures.isNotEmpty()) return
         val cached = repository.readCache()

@@ -34,7 +34,7 @@ class Feed_f : Fragment(R.layout.fragment_feed) {
         binding.pictureList.adapter = adapter
         binding.errorRetryButton.setOnClickListener { viewModel.onRetryClicked() }
 
-        // Бесконечный скролл: когда до конца осталось несколько элементов, просим следующую страницу.
+
         binding.pictureList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 val lastVisible = gridManager.findLastVisibleItemPositions(null).maxOrNull() ?: return
@@ -44,7 +44,7 @@ class Feed_f : Fragment(R.layout.fragment_feed) {
             }
         })
 
-        // Пока экран на виду, перерисовываем его при каждом новом состоянии.
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { state ->
@@ -59,7 +59,7 @@ class Feed_f : Fragment(R.layout.fragment_feed) {
         }
     }
 
-    // Нумеруем картинки с единицы и добавляем плашку внизу, если она нужна.
+
     private fun buildItems(content: FeedState.Content): List<FeedItem> {
         val items: List<FeedItem> = content.pictures.mapIndexed { index, info ->
             FeedItem.Picture(info, number = index + 1)
@@ -73,7 +73,6 @@ class Feed_f : Fragment(R.layout.fragment_feed) {
     }
 
     private companion object {
-        // За сколько элементов до конца списка начинаем загрузку.
         const val PRELOAD_DISTANCE = 4
     }
 }
